@@ -14,15 +14,17 @@ class AssignDefaultTeam
     {
         if (! Filament::getTenant() && auth()->check()) {
             $user = auth()->user();
-            $defaultTeam = $user->currentTeam ?? $user->ownedTeams()->first();
-            if (! $defaultTeam) {
-                $defaultTeam = $user->ownedTeams()->create([
-                    'name' => $user->getAttribute('name')."'s Team",
-                    'personal_team' => true,
-                ]);
-                $user->forceFill(['current_team_id' => $defaultTeam->getKey()])->save();
+            if ($user !== null && method_exists($user, 'ownedTeams')) {
+                $defaultTeam = $user->currentTeam ?? $user->ownedTeams()->first();
+                if (! $defaultTeam) {
+                    $defaultTeam = $user->ownedTeams()->create([
+                        'name' => $user->getAttribute('name')."'s Team",
+                        'personal_team' => true,
+                    ]);
+                    $user->forceFill(['current_team_id' => $defaultTeam->getKey()])->save();
+                }
+                Filament::setTenant($defaultTeam);
             }
-            Filament::setTenant($defaultTeam);
         }
 
         return $next($request);
